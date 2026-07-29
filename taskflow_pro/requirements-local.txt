@@ -1,7 +1,0 @@
-# Extra dependency for local development against MySQL.
-# Not installed on Render — production uses Neon Postgres (psycopg2-binary, in requirements.txt).
-# Install with: pip install -r requirements.txt -r requirements-local.txt
-# Requires MySQL client dev headers on your machine, e.g.:
-#   macOS:   brew install mysql pkg-config
-#   Ubuntu:  sudo apt-get install python3-dev default-libmysqlclient-dev pkg-config build-essential
-mysqlclient==2.2.8
