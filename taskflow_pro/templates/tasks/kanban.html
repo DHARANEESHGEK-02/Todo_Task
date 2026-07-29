@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}Kanban Board - TaskFlow Pro{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Kanban Board</h1>
+        <a href="{% url 'task_create' %}" class="btn btn-primary btn-sm shadow-sm">
+            <i class="fas fa-plus fa-sm text-white-50 me-1"></i> New Task
+        </a>
+    </div>
+
+    <div class="kanban-board">
+        <!-- Todo Column -->
+        <div class="kanban-column" id="todo-col">
+            <div class="kanban-column-header">
+                <span><i class="fas fa-list-ul me-2"></i>To Do</span>
+                <span class="badge bg-secondary rounded-pill">{{ todo_tasks.count }}</span>
+            </div>
+            <div class="kanban-task-list" id="todo" data-status="todo">
+                {% for task in todo_tasks %}
+                <div class="kanban-card" data-id="{{ task.pk }}">
+                    <div class="priority-badge badge 
+                        {% if task.priority == 'high' %}bg-danger
+                        {% elif task.priority == 'medium' %}bg-warning
+                        {% else %}bg-success{% endif %}">
+                        {{ task.get_priority_display }}
+                    </div>
+                    <h6 class="mb-1"><a href="{% url 'task_detail' task.pk %}" class="text-decoration-none text-dark">{{ task.title }}</a></h6>
+                    <p class="small text-muted mb-2">{{ task.project.name }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted"><i class="far fa-calendar-alt me-1"></i>{{ task.due_date|date:"M d"|default:"No date" }}</small>
+                        {% if task.assignee %}
+                        <span class="badge bg-info rounded-pill" title="{{ task.assignee.username }}">{{ task.assignee.username|slice:":1"|upper }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- In Progress Column -->
+        <div class="kanban-column" id="inprogress-col">
+            <div class="kanban-column-header text-info">
+                <span><i class="fas fa-spinner me-2"></i>In Progress</span>
+                <span class="badge bg-info rounded-pill">{{ in_progress_tasks.count }}</span>
+            </div>
+            <div class="kanban-task-list" id="in-progress" data-status="in-progress">
+                {% for task in in_progress_tasks %}
+                <div class="kanban-card" data-id="{{ task.pk }}">
+                    <div class="priority-badge badge 
+                        {% if task.priority == 'high' %}bg-danger
+                        {% elif task.priority == 'medium' %}bg-warning
+                        {% else %}bg-success{% endif %}">
+                        {{ task.get_priority_display }}
+                    </div>
+                    <h6 class="mb-1"><a href="{% url 'task_detail' task.pk %}" class="text-decoration-none text-dark">{{ task.title }}</a></h6>
+                    <p class="small text-muted mb-2">{{ task.project.name }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted"><i class="far fa-calendar-alt me-1"></i>{{ task.due_date|date:"M d"|default:"No date" }}</small>
+                        {% if task.assignee %}
+                        <span class="badge bg-info rounded-pill" title="{{ task.assignee.username }}">{{ task.assignee.username|slice:":1"|upper }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Done Column -->
+        <div class="kanban-column" id="done-col">
+            <div class="kanban-column-header text-success">
+                <span><i class="fas fa-check-circle me-2"></i>Done</span>
+                <span class="badge bg-success rounded-pill">{{ done_tasks.count }}</span>
+            </div>
+            <div class="kanban-task-list" id="done" data-status="done">
+                {% for task in done_tasks %}
+                <div class="kanban-card" data-id="{{ task.pk }}">
+                    <div class="priority-badge badge bg-success">Done</div>
+                    <h6 class="mb-1 text-decoration-line-through"><a href="{% url 'task_detail' task.pk %}" class="text-decoration-none text-muted">{{ task.title }}</a></h6>
+                    <p class="small text-muted mb-2">{{ task.project.name }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted"><i class="far fa-calendar-alt me-1"></i>{{ task.due_date|date:"M d"|default:"No date" }}</small>
+                        {% if task.assignee %}
+                        <span class="badge bg-info rounded-pill" title="{{ task.assignee.username }}">{{ task.assignee.username|slice:":1"|upper }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const columns = ['todo', 'in-progress', 'done'];
+        
+        columns.forEach(status => {
+            const el = document.getElementById(status);
+            new Sortable(el, {
+                group: 'kanban',
+                animation: 150,
+                ghostClass: 'bg-light',
+                onEnd: function(evt) {
+                    const taskId = evt.item.getAttribute('data-id');
+                    const newStatus = evt.to.getAttribute('data-status');
+                    
+                    if (evt.from !== evt.to) {
+                        updateTaskStatus(taskId, newStatus);
+                    }
+                }
+            });
+        });
+
+        function updateTaskStatus(taskId, status) {
+            fetch(`/tasks/${taskId}/update-status/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({ status: status })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    console.log('Status updated successfully');
+                    // Optional: Update badges/counts dynamically
+                } else {
+                    alert('Error updating status');
+                    location.reload();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Network error');
+            });
+        }
+    });
+</script>
+{% endblock %}
