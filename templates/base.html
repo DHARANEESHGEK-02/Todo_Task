@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TaskFlow Pro{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    {% load static %}
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+    <script>
+        /* Apply saved theme before first paint to avoid a flash of the wrong theme */
+        (function () {
+            try {
+                var saved = localStorage.getItem('taskflow-theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+            } catch (e) {}
+        })();
+    </script>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div id="page-content-wrapper">
+        <!-- Top Navigation -->
+        <nav class="navbar navbar-expand-lg navbar-pro mb-4">
+            <div class="container-fluid">
+                <a class="navbar-brand-pro" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}/{% endif %}">
+                    <i class="fas fa-tasks me-2"></i>TaskFlow Pro
+                </a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                    {% if user.is_authenticated %}
+                    <ul class="navbar-nav main-nav-links mx-lg-auto mt-2 mt-lg-0">
+                        <li class="nav-item">
+                            <a href="{% url 'dashboard' %}" class="nav-link-pro {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'project_list' %}" class="nav-link-pro {% if 'project' in request.path %}active{% endif %}">
+                                <i class="fas fa-project-diagram me-2"></i>Projects
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'task_list' %}" class="nav-link-pro {% if 'task' in request.path and 'kanban' not in request.path %}active{% endif %}">
+                                <i class="fas fa-list me-2"></i>Tasks
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'kanban_board' %}" class="nav-link-pro {% if request.resolver_match.url_name == 'kanban_board' %}active{% endif %}">
+                                <i class="fas fa-columns me-2"></i>Kanban Board
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'analytics' %}" class="nav-link-pro {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">
+                                <i class="fas fa-chart-line me-2"></i>Analytics
+                            </a>
+                        </li>
+                    </ul>
+                    {% endif %}
+
+                    <ul class="navbar-nav ms-lg-auto align-items-lg-center mt-2 mt-lg-0">
+                        {% if user.is_authenticated %}
+                        <li class="nav-item me-lg-3">
+                            <form class="navbar-search" method="get" action="{% url 'task_list' %}">
+                                <i class="fas fa-search"></i>
+                                <input type="text" name="search" placeholder="Search tasks…" aria-label="Search tasks">
+                            </form>
+                        </li>
+                        {% endif %}
+                        <li class="nav-item me-lg-2">
+                            <button id="themeToggle" class="theme-toggle-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">
+                                <i class="fas fa-moon"></i>
+                            </button>
+                        </li>
+                        {% if user.is_authenticated %}
+                        <!-- Notifications -->
+                        <li class="nav-item dropdown me-3">
+                            <a class="nav-link position-relative" href="#" id="navbarDropdownNotify" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-bell"></i>
+                                {% if unread_count %}
+                                <span class="badge rounded-pill bg-danger notification-badge">{{ unread_count }}</span>
+                                {% endif %}
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end p-0" style="width: 300px;">
+                                <div class="dropdown-header bg-primary text-white p-2">Notifications</div>
+                                <div class="notification-list" style="max-height: 300px; overflow-y: auto;">
+                                    {% for notify in user.notifications.all|slice:":5" %}
+                                    <a class="dropdown-item p-2 border-bottom {% if not notify.is_read %}bg-light{% endif %}" href="{{ notify.link|default:'#' }}">
+                                        <small class="text-muted d-block">{{ notify.created_at|timesince }} ago</small>
+                                        <div class="text-wrap">{{ notify.message }}</div>
+                                    </a>
+                                    {% empty %}
+                                    <div class="p-3 text-center text-muted">No notifications</div>
+                                    {% endfor %}
+                                </div>
+                                <a class="dropdown-item text-center small text-primary" href="#">View All</a>
+                            </div>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle fw-bold" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user-circle me-1"></i>{{ user.username }}
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                <a class="dropdown-item" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt me-2"></i>Logout</a>
+                            </div>
+                        </li>
+                        {% else %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Login</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'signup' %}">Sign Up</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid px-4">
+            {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show card-pro mb-4" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <div id="toast-stack"></div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="{% static 'js/app.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

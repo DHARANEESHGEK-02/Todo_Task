@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Projects - TaskFlow Pro{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Projects</h1>
+        <a href="{% url 'project_create' %}" class="btn btn-primary btn-sm shadow-sm">
+            <i class="fas fa-plus fa-sm text-white-50 me-1"></i> New Project
+        </a>
+    </div>
+
+    {% if projects %}
+    <div class="row">
+        {% for project in projects %}
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card card-pro shadow h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title fw-bold text-primary mb-0">{{ project.name }}</h5>
+                        <div class="dropdown no-arrow">
+                            <a class="dropdown-toggle text-gray-400" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-ellipsis-v fa-sm fa-fw"></i>
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end shadow">
+                                <a class="dropdown-item" href="{% url 'project_detail' project.pk %}">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="card-text text-muted small mb-3">{{ project.description|truncatewords:25 }}</p>
+                    <div class="mb-3">
+                        <div class="small font-weight-bold text-gray-600 mb-1">Members</div>
+                        <div class="d-flex align-items-center">
+                            {% for member in project.members.all|slice:":5" %}
+                            <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center me-n2 border border-white" 
+                                 style="width: 32px; height: 32px; font-size: 12px;" title="{{ member.username }}">
+                                {{ member.username|slice:":1"|upper }}
+                            </div>
+                            {% endfor %}
+                            {% if project.members.count > 5 %}
+                            <div class="bg-light text-muted rounded-circle d-flex align-items-center justify-content-center ms-3" 
+                                 style="width: 32px; height: 32px; font-size: 12px;">
+                                +{{ project.members.count|add:"-5" }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="small text-muted">
+                            <i class="fas fa-calendar-alt me-1"></i> {{ project.created_at|date:"M d, Y" }}
+                        </div>
+                        <a href="{% url 'project_detail' project.pk %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Open Project</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card card-pro text-center py-5">
+        <div class="card-body">
+            <i class="fas fa-folder-open fa-4x text-gray-200 mb-3"></i>
+            <h5 class="text-gray-800">No projects found</h5>
+            <p class="text-muted">Start by creating your first project to organize your tasks.</p>
+            <a href="{% url 'project_create' %}" class="btn btn-primary btn-sm">Create New Project</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

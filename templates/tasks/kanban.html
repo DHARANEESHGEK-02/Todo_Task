@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block title %}Kanban Board - TaskFlow Pro{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h1 class="h3 mb-0 text-gray-800">Kanban Board</h1>
+        <a href="{% url 'task_create' %}" class="btn btn-primary btn-sm shadow-sm">
+            <i class="fas fa-plus fa-sm text-white-50 me-1"></i> New Task
+        </a>
+    </div>
+
+    <div class="kanban-board">
+        <!-- Todo Column -->
+        <div class="kanban-column" id="todo-col">
+            <div class="kanban-column-header">
+                <span><i class="fas fa-list-ul me-2 text-warning"></i>To Do</span>
+                <span class="badge bg-secondary rounded-pill" data-count-for="todo">{{ todo_tasks.count }}</span>
+            </div>
+            <div class="kanban-task-list" id="todo" data-status="todo">
+                {% for task in todo_tasks %}
+                <div class="kanban-card priority-{{ task.priority }}" data-id="{{ task.pk }}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="priority-badge badge
+                            {% if task.priority == 'high' %}bg-danger
+                            {% elif task.priority == 'medium' %}bg-warning
+                            {% else %}bg-success{% endif %}">
+                            {{ task.get_priority_display }}
+                        </div>
+                        <form method="post" action="{% url 'task_delete' task.pk %}" onsubmit="return confirm('Delete this task? This cannot be undone.');">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{% url 'kanban_board' %}">
+                            <button type="submit" class="btn btn-sm p-0 text-muted border-0 bg-transparent" title="Delete task" style="line-height: 1;">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                    <h6 class="mb-1"><a href="{% url 'task_detail' task.pk %}" class="text-decoration-none">{{ task.title }}</a></h6>
+                    <p class="small text-muted mb-2">{{ task.project.name }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted"><i class="far fa-calendar-alt me-1"></i>{{ task.due_date|date:"M d"|default:"No date" }}</small>
+                        {% if task.assignee %}
+                        <span class="kanban-avatar" title="{{ task.assignee.username }}">{{ task.assignee.username|slice:":1"|upper }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- In Progress Column -->
+        <div class="kanban-column" id="inprogress-col">
+            <div class="kanban-column-header text-info">
+                <span><i class="fas fa-spinner me-2"></i>In Progress</span>
+                <span class="badge bg-info rounded-pill" data-count-for="in-progress">{{ in_progress_tasks.count }}</span>
+            </div>
+            <div class="kanban-task-list" id="in-progress" data-status="in-progress">
+                {% for task in in_progress_tasks %}
+                <div class="kanban-card priority-{{ task.priority }}" data-id="{{ task.pk }}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="priority-badge badge
+                            {% if task.priority == 'high' %}bg-danger
+                            {% elif task.priority == 'medium' %}bg-warning
+                            {% else %}bg-success{% endif %}">
+                            {{ task.get_priority_display }}
+                        </div>
+                        <form method="post" action="{% url 'task_delete' task.pk %}" onsubmit="return confirm('Delete this task? This cannot be undone.');">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{% url 'kanban_board' %}">
+                            <button type="submit" class="btn btn-sm p-0 text-muted border-0 bg-transparent" title="Delete task" style="line-height: 1;">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                    <h6 class="mb-1"><a href="{% url 'task_detail' task.pk %}" class="text-decoration-none">{{ task.title }}</a></h6>
+                    <p class="small text-muted mb-2">{{ task.project.name }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted"><i class="far fa-calendar-alt me-1"></i>{{ task.due_date|date:"M d"|default:"No date" }}</small>
+                        {% if task.assignee %}
+                        <span class="kanban-avatar" title="{{ task.assignee.username }}">{{ task.assignee.username|slice:":1"|upper }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Done Column -->
+        <div class="kanban-column" id="done-col">
+            <div class="kanban-column-header text-success">
+                <span><i class="fas fa-check-circle me-2"></i>Done</span>
+                <span class="badge bg-success rounded-pill" data-count-for="done">{{ done_tasks.count }}</span>
+            </div>
+            <div class="kanban-task-list" id="done" data-status="done">
+                {% for task in done_tasks %}
+                <div class="kanban-card priority-low" data-id="{{ task.pk }}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="priority-badge badge bg-success">Done</div>
+                        <form method="post" action="{% url 'task_delete' task.pk %}" onsubmit="return confirm('Delete this task? This cannot be undone.');">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{% url 'kanban_board' %}">
+                            <button type="submit" class="btn btn-sm p-0 text-muted border-0 bg-transparent" title="Delete task" style="line-height: 1;">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                    <h6 class="mb-1 text-decoration-line-through"><a href="{% url 'task_detail' task.pk %}" class="text-decoration-none text-muted">{{ task.title }}</a></h6>
+                    <p class="small text-muted mb-2">{{ task.project.name }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted"><i class="far fa-calendar-alt me-1"></i>{{ task.due_date|date:"M d"|default:"No date" }}</small>
+                        {% if task.assignee %}
+                        <span class="kanban-avatar" title="{{ task.assignee.username }}">{{ task.assignee.username|slice:":1"|upper }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const columns = ['todo', 'in-progress', 'done'];
+
+        function refreshCount(status) {
+            const list = document.getElementById(status);
+            const badge = document.querySelector('[data-count-for="' + status + '"]');
+            if (list && badge) badge.textContent = list.children.length;
+        }
+
+        columns.forEach(status => {
+            const el = document.getElementById(status);
+            new Sortable(el, {
+                group: 'kanban',
+                animation: 180,
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                onStart: function () {
+                    document.querySelectorAll('.kanban-task-list').forEach(l => l.classList.add('drag-over'));
+                },
+                onEnd: function (evt) {
+                    document.querySelectorAll('.kanban-task-list').forEach(l => l.classList.remove('drag-over'));
+                    const taskId = evt.item.getAttribute('data-id');
+                    const newStatus = evt.to.getAttribute('data-status');
+
+                    columns.forEach(refreshCount);
+
+                    if (evt.from !== evt.to) {
+                        updateTaskStatus(taskId, newStatus, evt.item);
+                    }
+                }
+            });
+        });
+
+        function updateTaskStatus(taskId, status, cardEl) {
+            fetch(`/tasks/${taskId}/update-status/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({ status: status })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    window.TaskFlow && window.TaskFlow.toast('Task moved to "' + status.replace('-', ' ') + '"', 'success');
+                } else {
+                    window.TaskFlow && window.TaskFlow.toast('Could not update task status', 'error');
+                    location.reload();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                window.TaskFlow && window.TaskFlow.toast('Network error updating task', 'error');
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+
+{% block title %}Tasks - TaskFlow Pro{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Tasks</h1>
+        <a href="{% url 'task_create' %}" class="btn btn-primary btn-sm shadow-sm">
+            <i class="fas fa-plus fa-sm text-white-50 me-1"></i> New Task
+        </a>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="card card-pro shadow mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" name="search" class="form-control bg-light border-0 small" placeholder="Search tasks..." value="{{ request.GET.search }}">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <select name="status" class="form-select bg-light border-0 small">
+                        <option value="">All Statuses</option>
+                        {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if request.GET.status == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="priority" class="form-select bg-light border-0 small">
+                        <option value="">All Priorities</option>
+                        {% for val, label in priority_choices %}
+                        <option value="{{ val }}" {% if request.GET.priority == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="project" class="form-select bg-light border-0 small">
+                        <option value="">All Projects</option>
+                        {% for project in projects %}
+                        <option value="{{ project.pk }}" {% if request.GET.project == project.pk|stringformat:"s" %}selected{% endif %}>{{ project.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">Filter</button>
+                    {% if request.GET.search or request.GET.status or request.GET.priority or request.GET.project %}
+                    <a href="{% url 'task_list' %}" class="btn btn-outline-secondary" title="Clear filters"><i class="fas fa-times"></i></a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Task Table -->
+    <div class="card card-pro shadow mb-4">
+        <div class="card-body">
+            {% if tasks %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Task Title</th>
+                            <th>Project</th>
+                            <th>Assignee</th>
+                            <th>Status</th>
+                            <th>Priority</th>
+                            <th>Due Date</th>
+                            <th class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in tasks %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'task_detail' task.pk %}" class="fw-bold text-dark text-decoration-none {% if task.status == 'done' %}text-decoration-line-through text-muted{% endif %}">{{ task.title }}</a>
+                            </td>
+                            <td>
+                                <span class="small">{{ task.project.name }}</span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-info text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 24px; height: 24px; font-size: 10px;">
+                                        {{ task.assignee.username|slice:":1"|upper|default:"?" }}
+                                    </div>
+                                    <span class="small">{{ task.assignee.username|default:"Unassigned" }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill 
+                                    {% if task.status == 'todo' %}bg-warning
+                                    {% elif task.status == 'in-progress' %}bg-info
+                                    {% elif task.status == 'done' %}bg-success
+                                    {% endif %}">
+                                    {{ task.get_status_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="text-uppercase small fw-bold 
+                                    {% if task.priority == 'high' %}text-danger
+                                    {% elif task.priority == 'medium' %}text-warning
+                                    {% else %}text-success{% endif %}">
+                                    {{ task.get_priority_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="small text-muted"><i class="far fa-calendar-alt me-1"></i>{{ task.due_date|date:"M d, Y"|default:"-" }}</span>
+                            </td>
+                            <td class="text-center">
+                                <div class="d-inline-flex gap-1">
+                                    <a href="{% url 'task_detail' task.pk %}" class="btn btn-sm btn-outline-primary rounded-circle" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <form method="post" action="{% url 'task_toggle_complete' task.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button type="submit" class="btn btn-sm rounded-circle {% if task.status == 'done' %}btn-success{% else %}btn-outline-success{% endif %}" title="{% if task.status == 'done' %}Mark as not done{% else %}Mark as complete{% endif %}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    </form>
+                                    <form method="post" action="{% url 'task_delete' task.pk %}" class="d-inline" onsubmit="return confirm('Delete this task? This cannot be undone.');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-tasks fa-4x"></i>
+                <h5 class="text-gray-800">No tasks found</h5>
+                <p class="text-muted mb-0">Try adjusting your filters or search query.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
